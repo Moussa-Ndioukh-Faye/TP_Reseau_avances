@@ -161,6 +161,9 @@ mstsc /v:192.168.244.138
 
 Le serveur répond. Windows signale que le certificat est auto-signé et que son nom (`mussanf`) ne correspond pas à l'adresse IP saisie. C'est normal sur ce réseau de test ; en production, il faudrait un certificat signé par une autorité reconnue.
 
+<p align="center"><img src="captures/07_mstsc_bureau.png" alt="Bureau Ubuntu ouvert depuis Windows" width="700"></p>
+<p align="center"><i>Figure 7 – Bureau Ubuntu ouvert depuis Windows</i></p>
+
 ---
 
 ## 6. Sécurité de RDP
