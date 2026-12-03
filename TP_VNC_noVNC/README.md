@@ -197,6 +197,11 @@ Sur le client, on ouvre `http://localhost:6080/vnc.html` :
 
 La page du serveur s'affiche à travers le tunnel. Le bouton **Connecter** demande ensuite le mot de passe VNC, puis ouvre le bureau distant.
 
+Après la saisie du mot de passe VNC, le bureau XFCE de la machine `mussanf` s’affiche dans le navigateur. Le terminal confirme le nom de la machine, l’affichage `:2` et l’adresse 192.168.244.138.
+
+<p align="center"><img src="captures/07_novnc_bureau.png" alt="Bureau distant ouvert dans le navigateur" width="700"></p>
+<p align="center"><i>Figure 8 – Bureau distant ouvert dans le navigateur</i></p>
+
 ---
 
 ## 6. Vérification du chiffrement
@@ -210,7 +215,7 @@ journalctl -u ssh | grep 'Accepted publickey'
 ```
 
 <p align="center"><img src="captures/08_verification_chiffrement.png" alt="Trafic réseau par port et journal SSH" width="700"></p>
-<p align="center"><i>Figure 8 – Trafic réseau par port et journal SSH</i></p>
+<p align="center"><i>Figure 9 – Trafic réseau par port et journal SSH</i></p>
 
 Aucun paquet ne circule sur les ports **5902** et **6080** : tout passe par le port **22**. Le journal SSH montre les connexions de `moussa`, authentifiées par clé publique.
 
