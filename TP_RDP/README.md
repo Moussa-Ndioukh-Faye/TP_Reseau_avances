@@ -1,251 +1,191 @@
-# Rapport de travaux pratiques — Configuration et utilisation de Remote Desktop Protocol (RDP)
+<div align="center">
 
-**Université Cheikh Anta Diop de Dakar**
-**École Supérieure Polytechnique (ESP) — Département Génie Informatique**
-Année universitaire 2026-2027 — Licence 3, option GLSI
-Cours : Services Réseaux Avancés
+<table>
+  <tr>
+    <td align="center" width="140"><img src="assets/ucad.png" alt="Logo UCAD" width="110"></td>
+    <td align="center">
+      <b>Université Cheikh Anta Diop de Dakar</b><br>
+      <b>École Supérieure Polytechnique</b><br>
+      Département Génie Informatique<br>
+      <sub>L3 GLSI — Services Réseaux Avancés</sub>
+    </td>
+    <td align="center" width="140"><img src="assets/esp.png" alt="Logo ESP" width="105"></td>
+  </tr>
+</table>
 
-- **Professeur :** Dr Keba GUEYE
-- **Étudiante :** Seynabou CISSE
-- **Classe :** L3-GLSI-C
-- **Machine de TP :** Windows 11 Pro (serveur RDP) – Ubuntu Server sous VirtualBox (client)
+# TP : Configuration et utilisation de RDP
+
+**Bureau à distance de Linux vers Windows (Remmina) et de Windows vers Linux (xrdp)**
+
+![Hôte](https://img.shields.io/badge/Hôte-Windows%2011%20Pro-0078D6?logo=windows&logoColor=white)
+![VM](https://img.shields.io/badge/VM-Ubuntu%2024.04.5%20LTS-E95420?logo=ubuntu&logoColor=white)
+![Remmina](https://img.shields.io/badge/Remmina-1.4.43-2E8B57)
+![xrdp](https://img.shields.io/badge/xrdp-0.9.24-6A5ACD)
+
+| Réalisé par | Sous la direction de | Année universitaire |
+|:---:|:---:|:---:|
+| **Moussa Ndioukh FAYE**<br>**Seynabou CISSE** | **Dr. GUEYE** | 2026 – 2027 |
+
+</div>
 
 ---
 
-## Objectif et environnement du TP
+## Sommaire
 
-Configurer et utiliser RDP pour accéder à un ordinateur Windows à distance de manière sécurisée, depuis un client Windows et depuis un client Linux, puis activer le serveur RDP intégré de VirtualBox pour accéder à une machine virtuelle. RDP fonctionne sur le port TCP/UDP 3389 : le client envoie la connexion, le serveur authentifie l'utilisateur et chiffre la session, puis le client obtient le bureau distant complet.
-
-| Rôle | Machine | Système | Adresse IP |
-|---|---|---|---|
-| Serveur RDP | PC portable HP (DESKTOP-QMQOHFS) | Windows 11 Professionnel, version 26H2, build 26300.9974 | 192.168.1.9/24 |
-| Client Linux | VM VirtualBox seynabouuserver | Ubuntu Server + XFCE + Remmina | 192.168.1.10/24 (accès par pont) |
-
-Passerelle du réseau : 192.168.1.1.
+1. [Introduction](#1-introduction)
+2. [Environnement de travail](#2-environnement-de-travail)
+3. [Serveur RDP sous Windows](#3-serveur-rdp-sous-windows)
+4. [Connexion depuis un client Linux](#4-connexion-depuis-un-client-linux)
+5. [Connexion depuis Windows vers Linux](#5-connexion-depuis-windows-vers-linux)
+6. [Sécurité de RDP](#6-sécurité-de-rdp)
+7. [Conclusion](#7-conclusion)
 
 ---
 
-## I. Partie 1 : Activer le Bureau à distance sur le serveur Windows
+## 1. Introduction
 
-### Étape 1.1 — Vérification de la version de Windows
+**RDP** (*Remote Desktop Protocol*) est le protocole de bureau à distance de Microsoft. Il utilise le **port 3389** en TCP, et en option en UDP. Il transmet l'affichage, le clavier et la souris, et peut partager le presse-papiers, les lecteurs ou les imprimantes.
 
-**À faire :** Vérifier que Windows est en édition Pro, Entreprise ou Éducation.
+> **Objectif du TP**
+> Vérifier la configuration d'un serveur RDP sous Windows, le joindre depuis un client Linux, puis rendre une machine Linux accessible depuis le client RDP de Windows.
 
-La version Famille ne supporte pas RDP en tant que serveur. La commande `winver` (Win + R) affiche Windows 11 Professionnel, version 26H2 : l'édition Pro permet d'utiliser le PC comme serveur RDP.
+---
 
-![Figure 1 – Version de Windows (winver)](captures/figure-01.png)
+## 2. Environnement de travail
 
-*Figure 1 – Version de Windows (winver)*
+| Élément | PC hôte | Machine virtuelle |
+|---|---|---|
+| **Système** | Windows 11 Pro | Ubuntu 24.04.5 LTS (VMware) |
+| **Nom d'hôte** | `Moussa` | `mussanf` |
+| **Utilisateur** | `mouss` | `moussa` |
+| **Adresse IP** | `192.168.244.1` (VMnet8) | `192.168.244.138/24` |
+| **Rôles** | Serveur RDP, client `mstsc` | Client Remmina, serveur `xrdp` |
 
-### Étape 1.2 — Activation du Bureau à distance
+```
+ ┌──────────────────────┐      Remmina → RDP (port 3389)      ┌──────────────────────────┐
+ │   Windows 11 Pro     │ ◀────────────────────────────────── │      Ubuntu mussanf      │
+ │   192.168.244.1      │                                     │      192.168.244.138     │
+ │   TermService, mstsc │ ──────────────────────────────────▶ │      Remmina, xrdp       │
+ └──────────────────────┘       mstsc → xrdp (port 3389)      └──────────────────────────┘
+```
 
-**À faire :** Activer l'option Bureau à distance dans Paramètres > Système > Bureau à distance.
+> **Remarque**
+> Le cours active le serveur RDP intégré à VirtualBox. La machine virtuelle tourne ici sous VMware Workstation, qui n'a pas cette option : on installe donc le serveur `xrdp` dans Ubuntu.
 
-L'option Bureau à distance est réglée sur Activé. Le nom du PC à utiliser pour se connecter est `DESKTOP-QMQOHFS`.
+---
 
-![Figure 2 – Bureau à distance activé](captures/figure-02.png)
+## 3. Serveur RDP sous Windows
 
-*Figure 2 – Bureau à distance activé*
+### 3.1 Activation et port d'écoute
 
-### Étape 1.3 — Adresse IP du serveur
-
-**À faire :** Noter l'adresse IP de la machine pour l'utiliser lors de la connexion.
-
-L'adresse IP est relevée avec `ipconfig` : 192.168.1.9, masque 255.255.255.0, passerelle 192.168.1.1.
-
-![Figure 3 – Adresse IP du serveur (ipconfig)](captures/figure-03.png)
-
-*Figure 3 – Adresse IP du serveur (ipconfig)*
-
-### Étape 1.4 — Configuration de l'accès des utilisateurs
-
-**À faire :** Autoriser les utilisateurs pouvant utiliser le Bureau à distance.
-
-Dans Utilisateurs du Bureau à distance, le compte Seynabou CISSE (administratrice) possède déjà l'accès, car les membres du groupe Administrateurs sont autorisés par défaut. Il n'a donc pas été nécessaire d'ajouter d'autre utilisateur.
-
-![Figure 4 – Utilisateurs du Bureau à distance](captures/figure-04.png)
-
-*Figure 4 – Utilisateurs du Bureau à distance*
-
-### Étape 1.5 — Vérification du pare-feu
-
-**À faire :** S'assurer que les règles Bureau à distance (TCP-In) et (UDP-In) sont activées.
-
-Le pare-feu Windows Defender est géré par Avast Antivirus (bandeau orange « Ces paramètres sont gérés par l'application du fournisseur Avast Antivirus ») : les réglages de la page standard sont verrouillés. La vérification a donc été faite dans Pare-feu Windows Defender avec fonctions avancées de sécurité > Règles de trafic entrant. Les règles du groupe Bureau à distance sont activées :
-
-- Bureau à distance - Mode utilisateur (TCP-In) : Activée
-- Bureau à distance - Mode utilisateur (UDP-In) : Activée
-- Bureau à distance - Contrôle à distance : Activée
-
-![Figure 5 – Règles de trafic entrant du groupe Bureau à distance](captures/figure-05.png)
-
-*Figure 5 – Règles de trafic entrant du groupe Bureau à distance*
-
-### Étape 1.6 — Vérification de l'écoute du service
-
-**À faire :** Vérifier que le service RDP écoute sur le port 3389.
-
-La commande suivante est lancée dans PowerShell en administrateur :
+Le Bureau à distance s'active dans **Paramètres > Système > Bureau à distance**. On vérifie ensuite son état dans PowerShell :
 
 ```powershell
-PS C:\WINDOWS\system32> netstat -an | findstr 3389
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' | Select fDenyTSConnections
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' | Select PortNumber,UserAuthentication
+Get-Service TermService; netstat -an | findstr 3389
 ```
 
-```text
-TCP      0.0.0.0:3389        0.0.0.0:0          LISTENING
-TCP      [::]:3389           [::]:0             LISTENING
-UDP      0.0.0.0:3389        *:*
-UDP      [::]:3389           *:*
+<p align="center"><img src="captures/01_rdp_etat.png" alt="Activation de RDP, NLA et port 3389 en écoute" width="700"></p>
+<p align="center"><i>Figure 1 – Activation de RDP, NLA et port 3389 en écoute</i></p>
+
+- `fDenyTSConnections = 0` : les connexions à distance sont autorisées ;
+- `UserAuthentication = 1` : l'authentification au niveau du réseau (**NLA**) est exigée ;
+- le service `TermService` est démarré et le port **3389** est en écoute.
+
+### 3.2 Pare-feu et utilisateurs autorisés
+
+```powershell
+Get-NetFirewallRule -Group '@FirewallAPI.dll,-28752' | Format-Table DisplayName,Enabled,Direction,Action,Profile -AutoSize
+Get-LocalGroupMember -SID S-1-5-32-555
 ```
 
-Le service RDP écoute bien sur le port 3389, en TCP et en UDP.
+<p align="center"><img src="captures/02_rdp_parefeu.png" alt="Règles du pare-feu et utilisateurs du Bureau à distance" width="700"></p>
+<p align="center"><i>Figure 2 – Règles du pare-feu et utilisateurs du Bureau à distance</i></p>
 
-![Figure 6 – Résultat de netstat : le port 3389 est à l'écoute](captures/figure-06.png)
-
-*Figure 6 – Résultat de netstat : le port 3389 est à l'écoute*
+Les trois règles entrantes sont actives. Le groupe *Utilisateurs du Bureau à distance* ne contient que le compte `mouss`.
 
 ---
 
-## II. Partie 2 : Connexion au serveur RDP depuis un client Windows
+## 4. Connexion depuis un client Linux
 
-### Étape 2.1 — Ouverture de l'outil de connexion
+### 4.1 Installation de Remmina
 
-**À faire :** Ouvrir l'outil Connexion Bureau à distance sur la machine cliente.
+```bash
+sudo apt install remmina remmina-plugin-rdp
+remmina -c rdp://mouss@192.168.244.1
+```
 
-L'outil se lance avec Win + R, puis la commande `mstsc` (ou en tapant « Remote Desktop » dans la barre de recherche).
+### 4.2 Vérification du certificat
 
-### Étape 2.2 — Saisie des informations de connexion
+<p align="center"><img src="captures/03_remmina_certificat.png" alt="Certificat présenté par le serveur Windows" width="700"></p>
+<p align="center"><i>Figure 3 – Certificat présenté par le serveur Windows</i></p>
 
-**À faire :** Saisir l'adresse du serveur, puis le nom d'utilisateur et le mot de passe d'un compte autorisé.
+Le certificat est auto-signé (`CN = Moussa`). Avant de l'accepter, on compare son empreinte à celle du certificat RDP enregistré dans Windows : les deux sont identiques, on est donc bien connecté au bon PC.
 
-Dans le champ Ordinateur, on saisit l'adresse IP du serveur (`192.168.1.9`) ou son nom (`DESKTOP-QMQOHFS`), puis on clique sur Connexion. Les identifiants d'un compte autorisé sur le serveur sont alors demandés.
+### 4.3 Authentification
 
-![Figure 7 – Fenêtre Connexion Bureau à distance](captures/figure-07.png)
+<p align="center"><img src="captures/04_remmina_authentification.png" alt="Demande d'authentification" width="700"></p>
+<p align="center"><i>Figure 4 – Demande d'authentification</i></p>
 
-*Figure 7 – Fenêtre Connexion Bureau à distance*
+Les identifiants sont demandés avant l'ouverture du bureau, comme l'exige NLA.
 
-### Étape 2.3 — Options de connexion
-
-**À faire :** Explorer les options d'affichage, de ressources locales et d'expérience.
-
-Le bouton Afficher les options permet de régler :
-
-- **Affichage :** résolution et profondeur de couleur de la connexion RDP ;
-- **Ressources locales :** son, presse-papiers, lecteurs locaux (utile pour transférer des fichiers) ;
-- **Expérience :** qualité de connexion selon la bande passante disponible.
+> **Limite du test**
+> Le test s'arrête volontairement ici. Windows 11 Pro n'accepte qu'une session à la fois : ouvrir la session distante aurait verrouillé le PC qui héberge la machine virtuelle.
 
 ---
 
-## III. Partie 3 : Connexion au serveur RDP depuis un client Linux
+## 5. Connexion depuis Windows vers Linux
 
-### Étape 3.1 — Installation du client Remmina
-
-**À faire :** Installer un client RDP (Remmina) sur la machine Linux.
-
-Sur la VM Ubuntu Server :
+### 5.1 Installation du serveur xrdp
 
 ```bash
-seynabouu@seynabouuserver:~$ sudo apt update
-
-seynabouu@seynabouuserver:~$ sudo apt install remmina remmina-plugin-rdp -y
+sudo apt install xrdp
+sudo adduser xrdp ssl-cert
+sudo systemctl enable --now xrdp
 ```
 
-Ubuntu Server n'ayant pas d'interface graphique, un bureau léger a été installé pour pouvoir lancer Remmina, puis la VM a été redémarrée :
+Le groupe `ssl-cert` permet à `xrdp` de lire la clé de son certificat. Le fichier `~/.xsession` lance le bureau XFCE.
 
-```bash
-seynabouu@seynabouuserver:~$ sudo apt install xfce4 xfce4-goodies lightdm -y
+<p align="center"><img src="captures/05_xrdp_service.png" alt="Configuration et état du service xrdp" width="700"></p>
+<p align="center"><i>Figure 5 – Configuration et état du service <code>xrdp</code></i></p>
 
-seynabouu@seynabouuserver:~$ sudo reboot
+### 5.2 Connexion avec mstsc
+
+```powershell
+mstsc /v:192.168.244.138
 ```
 
-Le réseau de la VM a été configuré en accès par pont dans VirtualBox afin qu'elle soit sur le même réseau que le serveur Windows (192.168.1.10/24).
+<p align="center"><img src="captures/06_mstsc_avertissement.png" alt="Avertissement du client Bureau à distance" width="420"></p>
+<p align="center"><i>Figure 6 – Avertissement du client Bureau à distance</i></p>
 
-![Figure 8 – Configuration IP de la VM Ubuntu (ip a)](captures/figure-08.png)
+Le serveur répond. Windows signale que le certificat est auto-signé et que son nom (`mussanf`) ne correspond pas à l'adresse IP saisie. C'est normal sur ce réseau de test ; en production, il faudrait un certificat signé par une autorité reconnue.
 
-*Figure 8 – Configuration IP de la VM Ubuntu (ip a)*
+---
 
-### Étape 3.2 — Test de connectivité
+## 6. Sécurité de RDP
 
-**À faire :** Vérifier que le serveur est joignable depuis la machine Linux.
-
-```bash
-seynabouu@seynabouuserver:~$ ping -c 3 192.168.1.9
-
-seynabouu@seynabouuserver:~$ nc -zv 192.168.1.9 3389
-```
-
-3 paquets sont envoyés et 3 sont reçus (0 % de perte). Le port 3389 est joignable : `Connection to 192.168.1.9 3389 port [tcp/ms-wbt-server] succeeded!`
-
-![Figure 9 – Test de ping et du port 3389 depuis la VM Ubuntu](captures/figure-09.png)
-
-*Figure 9 – Test de ping et du port 3389 depuis la VM Ubuntu*
-
-### Étape 3.3 — Configuration de la connexion dans Remmina
-
-**À faire :** Créer une nouvelle connexion RDP : protocole, serveur, utilisateur et mot de passe.
-
-| Champ | Valeur |
+| Mesure | Intérêt |
 |---|---|
-| Protocole | RDP - Remote Desktop Protocol |
-| Serveur | 192.168.1.9 |
-| Nom d'utilisateur | compte Windows autorisé |
-| Mot de passe | mot de passe du compte |
-
-La connexion est lancée avec Enregistrer et se connecter.
-
-![Figure 10 – Profil de connexion dans Remmina](captures/figure-10.png)
-
-*Figure 10 – Profil de connexion dans Remmina*
-
-### Étape 3.4 — Acceptation du certificat
-
-**À faire :** Accepter le certificat présenté par le serveur.
-
-Au premier accès, le serveur présente son certificat auto-signé (sujet et émetteur CN = `DESKTOP-QMQOHFS`). Il est accepté avec Oui, après vérification que le nom correspond bien au serveur.
-
-![Figure 11 – Certificat du serveur présenté par Remmina](captures/figure-11.png)
-
-*Figure 11 – Certificat du serveur présenté par Remmina*
-
-### Étape 3.5 — Session distante
-
-**À faire :** Valider que la connexion s'établit correctement.
-
-Une fois connecté, le bureau Windows du serveur s'affiche dans Remmina. Les applications, fichiers et paramètres sont accessibles comme en local.
+| Ne pas exposer le port 3389 sur Internet | Évite les attaques par force brute ; passer par un VPN ou une passerelle RDP |
+| Garder NLA activée | L'utilisateur s'authentifie avant l'ouverture de la session |
+| Limiter les comptes autorisés | Réduit le nombre de comptes attaquables |
+| Installer les mises à jour | Corrige les failles connues, comme BlueKeep |
 
 ---
 
-## IV. Partie 4 : Activation du service RDP sous VirtualBox
+## 7. Conclusion
 
-### Étape 4.1 — Extension Pack
+Ce TP a permis de mettre en œuvre :
 
-**À faire :** Préparer VirtualBox pour exposer l'affichage d'une machine virtuelle en RDP.
+- la vérification d'un serveur RDP sous Windows : service, NLA, pare-feu et comptes autorisés ;
+- la connexion à ce serveur depuis Linux avec Remmina, jusqu'à l'authentification ;
+- l'installation de `xrdp` pour rendre la machine Ubuntu joignable avec `mstsc`.
 
-VirtualBox peut exposer l'affichage d'une VM via son propre serveur RDP (VRDE). L'Extension Pack de VirtualBox, nécessaire pour VRDE, doit être installé.
-
-### Étape 4.2 — Activation du serveur VRDE
-
-**À faire :** Renseigner la rubrique Bureau à distance de la VM.
-
-VM éteinte : Configuration > Affichage > Bureau à distance > Activer le serveur.
-
-- **Port :** 3390 (le 3389 est déjà utilisé par le RDP de l'hôte Windows) ;
-- **Méthode d'authentification :** External ou Guest. La valeur Null est à éviter, car elle permet l'accès sans mot de passe.
-
-L'équivalent en ligne de commande est :
-
-```bash
-VBoxManage modifyvm "Seynabouu" --vrde on --vrdeport 3390 --vrdeauthtype external
-```
-
-### Étape 4.3 — Test de connexion
-
-**À faire :** Démarrer la VM et s'y connecter avec un client RDP.
-
-La VM est démarrée, puis la connexion se fait depuis `mstsc` avec l'adresse de la machine physique suivie du port : `IP_de_l'hôte:3390`.
+Les avertissements de certificat rappellent qu'il faut vérifier l'identité du serveur avant de saisir un mot de passe.
 
 ---
 
-## Conclusion
-
-Ce TP a permis de configurer un serveur RDP sur Windows 11 Pro, de vérifier son bon fonctionnement (service à l'écoute sur le port 3389, règles de pare-feu actives) et de s'y connecter depuis un client Linux avec Remmina. Il a aussi montré l'importance du réseau (même sous-réseau), du pare-feu et de l'authentification pour un accès distant sécurisé.
+<div align="center">
+<sub>ESP / UCAD — L3 GLSI · Services Réseaux Avancés · 2026 – 2027</sub>
+</div>
