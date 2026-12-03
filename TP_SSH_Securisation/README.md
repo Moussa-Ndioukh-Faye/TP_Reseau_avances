@@ -24,7 +24,7 @@
 
 | Réalisé par | Sous la direction de | Année universitaire |
 |:---:|:---:|:---:|
-| **Moussa Ndioukh FAYE**<br>**Seynabou CISSE** | **Dr. GUEYE** | 2026 – 2027 |
+| **Moussa Ndioukh FAYE** | **Dr. GUEYE** | 2026 – 2027 |
 
 </div>
 
