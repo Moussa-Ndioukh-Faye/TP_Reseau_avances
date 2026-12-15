@@ -1,0 +1,27 @@
+moussa@ns1:~$ named -v
+BIND 9.18.39-0ubuntu0.24.04.9-Ubuntu (Extended Support Version) <id:>
+moussa@ns1:~$ dpkg -l | grep -E '^ii +bind9' | cut -c1-80
+ii  bind9                                 1:9.18.39-0ubuntu0.24.04.9
+ii  bind9-dnsutils                        1:9.18.39-0ubuntu0.24.04.9
+ii  bind9-doc                             1:9.18.39-0ubuntu0.24.04.9
+ii  bind9-host                            1:9.18.39-0ubuntu0.24.04.9
+ii  bind9-libs:amd64                      1:9.18.39-0ubuntu0.24.04.9
+ii  bind9-utils                           1:9.18.39-0ubuntu0.24.04.9
+moussa@ns1:~$ systemctl status named --no-pager | head -6
+● named.service - BIND Domain Name Server
+     Loaded: loaded (/usr/lib/systemd/system/named.service; enabled; preset: enabled)
+     Active: active (running) since Tue 2026-12-15 23:15:54 GMT; 1min 1s ago
+       Docs: man:named(8)
+   Main PID: 1775 (named)
+     Status: "running"
+moussa@ns1:~$ sudo ss -tulnp | grep named | grep -v '%' | tr -s ' '
+udp UNCONN 0 0 192.168.5.10:53 0.0.0.0:* users:(("named",pid=1775,fd=23))
+udp UNCONN 0 0 192.168.244.129:53 0.0.0.0:* users:(("named",pid=1775,fd=21))
+udp UNCONN 0 0 127.0.0.1:53 0.0.0.0:* users:(("named",pid=1775,fd=18))
+udp UNCONN 0 0 [::1]:53 [::]:* users:(("named",pid=1775,fd=25))
+tcp LISTEN 0 5 127.0.0.1:953 0.0.0.0:* users:(("named",pid=1775,fd=31))
+tcp LISTEN 0 10 127.0.0.1:53 0.0.0.0:* users:(("named",pid=1775,fd=19))
+tcp LISTEN 0 10 192.168.244.129:53 0.0.0.0:* users:(("named",pid=1775,fd=22))
+tcp LISTEN 0 10 192.168.5.10:53 0.0.0.0:* users:(("named",pid=1775,fd=24))
+tcp LISTEN 0 5 [::1]:953 [::]:* users:(("named",pid=1775,fd=32))
+tcp LISTEN 0 10 [::1]:53 [::]:* users:(("named",pid=1775,fd=26))

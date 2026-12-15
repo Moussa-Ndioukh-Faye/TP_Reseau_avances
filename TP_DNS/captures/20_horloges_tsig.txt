@@ -1,0 +1,13 @@
+moussa@ns1:~$ sudo timedatectl set-ntp true; timedatectl | grep -E 'Local time|synchronized'
+               Local time: mar. 2026-12-15 23:20:34 GMT
+System clock synchronized: yes
+moussa@ns2:~$ sudo timedatectl set-ntp true; timedatectl | grep -E 'Local time|synchronized'
+               Local time: mar. 2026-12-15 23:20:35 GMT
+System clock synchronized: yes
+moussa@ns1:~$ sudo tsig-keygen -a hmac-sha256 ns1-ns2 | sudo tee /etc/bind/ns1-ns2.key
+key "ns1-ns2" {
+        algorithm hmac-sha256;
+        secret "***";
+};
+moussa@ns1:~$ sudo chown root:bind /etc/bind/ns1-ns2.key && sudo chmod 640 /etc/bind/ns1-ns2.key && ls -l /etc/bind/ns1-ns2.key
+-rw-r----- 1 root bind 99 déc.  15 23:20 /etc/bind/ns1-ns2.key

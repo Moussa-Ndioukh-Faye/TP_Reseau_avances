@@ -1,0 +1,21 @@
+moussa@ns1:~$ grep -E 'include|allow-transfer|also-notify' /etc/bind/named.conf.local
+include "/etc/bind/ns1-ns2.key";
+    allow-transfer { key "ns1-ns2"; };      // seule la clé donne le droit de transférer
+    also-notify { 192.168.5.11; };
+    allow-transfer { key "ns1-ns2"; };
+    also-notify { 192.168.5.11; };
+moussa@ns1:~$ grep -A3 'version' /etc/bind/named.conf.options
+    version "non communiquee";              // masque la version de BIND
+    hostname none;
+    server-id none;
+};
+moussa@ns2:~$ sed -n '/include/,/^};/p' /etc/bind/named.conf.local
+include "/etc/bind/ns1-ns2.key";
+
+server 192.168.5.10 {
+    keys { "ns1-ns2"; };                // toute requête de ns2 vers ns1 est signée
+};
+moussa@ns1:~$ sudo named-checkconf && sudo systemctl restart named && echo "ns1 : named redémarré"
+ns1 : named redémarré
+moussa@ns2:~$ sudo named-checkconf && sudo systemctl restart named && echo "ns2 : named redémarré"
+ns2 : named redémarré

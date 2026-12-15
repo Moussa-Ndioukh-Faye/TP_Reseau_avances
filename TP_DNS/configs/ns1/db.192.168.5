@@ -1,0 +1,17 @@
+; Zone inverse 192.168.5.0/24 - ns1
+$TTL 86400
+@   IN  SOA ns1.groupe5.lab. admin.groupe5.lab. (
+        2026121501  ; Serial
+        3600        ; Refresh
+        900         ; Retry
+        604800      ; Expire
+        86400 )     ; TTL negatif
+
+@       IN  NS      ns1.groupe5.lab.
+@       IN  NS      ns2.groupe5.lab.
+
+5       IN  PTR     dhcp.groupe5.lab.
+10      IN  PTR     ns1.groupe5.lab.
+11      IN  PTR     ns2.groupe5.lab.
+20      IN  PTR     srv-web.groupe5.lab.
+50      IN  PTR     client1.groupe5.lab.

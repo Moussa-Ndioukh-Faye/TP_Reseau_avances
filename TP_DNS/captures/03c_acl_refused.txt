@@ -1,0 +1,12 @@
+moussa@ns1:~$ sed -n '/^acl/,/^};/p' /etc/bind/named.conf.options
+acl "lan" {
+    !192.168.5.50;          // TEST : client1 exclu
+    localhost;
+    192.168.5.0/24;
+};
+moussa@mussanf:~$ dig @192.168.5.10 wikipedia.org | grep -E 'status|WARNING'
+;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 35583
+;; WARNING: recursion requested but not available
+moussa@ns1:~$ sudo grep denied /var/log/named/securite.log | tail -1 | sed 's/client @0x[0-9a-f]* //'
+15-Dec-2026 23:34:50.731 security: info: 192.168.5.50#45368 (wikipedia.org): query (cache) 'wikipedia.org/A/IN' denied
+(allow-query-cache did not match)

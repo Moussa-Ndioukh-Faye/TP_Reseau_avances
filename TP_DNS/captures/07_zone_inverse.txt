@@ -1,0 +1,28 @@
+moussa@ns1:~$ tail -4 /etc/bind/named.conf.local
+zone "5.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/zones/db.192.168.5";
+};
+moussa@ns1:~$ cat /etc/bind/zones/db.192.168.5
+; Zone inverse 192.168.5.0/24 - ns1
+$TTL 86400
+@   IN  SOA ns1.groupe5.lab. admin.groupe5.lab. (
+        2026121501  ; Serial
+        3600        ; Refresh
+        900         ; Retry
+        604800      ; Expire
+        86400 )     ; TTL negatif
+
+@       IN  NS      ns1.groupe5.lab.
+@       IN  NS      ns2.groupe5.lab.
+
+5       IN  PTR     dhcp.groupe5.lab.
+10      IN  PTR     ns1.groupe5.lab.
+11      IN  PTR     ns2.groupe5.lab.
+20      IN  PTR     srv-web.groupe5.lab.
+50      IN  PTR     client1.groupe5.lab.
+moussa@ns1:~$ sudo named-checkconf
+moussa@ns1:~$ sudo named-checkzone 5.168.192.in-addr.arpa /etc/bind/zones/db.192.168.5
+zone 5.168.192.in-addr.arpa/IN: loaded serial 2026121501
+OK
+moussa@ns1:~$ sudo systemctl restart named

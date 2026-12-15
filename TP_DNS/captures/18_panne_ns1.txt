@@ -1,0 +1,21 @@
+moussa@ns1:~$ sudo systemctl stop named; systemctl is-active named
+inactive
+moussa@mussanf:~$ resolvectl query srv-web 2>&1 | head -2
+srv-web: 192.168.5.20                                       -- link: ens34
+         (srv-web.groupe5.lab)
+moussa@mussanf:~$ resolvectl status ens34 | grep 'Current DNS'
+Current DNS Server: 192.168.5.11
+moussa@mussanf:~$ ping -c2 ssh.groupe5.lab
+PING srv-web.groupe5.lab (192.168.5.20) 56(84) bytes of data.
+64 bytes from srv-web.groupe5.lab (192.168.5.20): icmp_seq=1 ttl=64 time=4.46 ms
+64 bytes from srv-web.groupe5.lab (192.168.5.20): icmp_seq=2 ttl=64 time=1.44 ms
+
+--- srv-web.groupe5.lab ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+rtt min/avg/max/mdev = 1.441/2.950/4.459/1.509 ms
+moussa@mussanf:~$ dig @192.168.5.11 srv-web.groupe5.lab | grep -E 'flags|^srv-web'
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+; EDNS: version: 0, flags:; udp: 1232
+srv-web.groupe5.lab.    86400   IN      A       192.168.5.20
+moussa@ns1:~$ sudo systemctl start named; systemctl is-active named
+active

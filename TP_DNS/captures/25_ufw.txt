@@ -1,0 +1,28 @@
+moussa@ns1:~$ sudo ufw allow from 192.168.5.0/24 to any port 22 proto tcp
+Rules updated
+moussa@ns1:~$ sudo ufw allow from 192.168.244.0/24 to any port 22 proto tcp
+Rules updated
+moussa@ns1:~$ sudo ufw allow from 192.168.5.0/24 to any port 53 proto udp
+Rules updated
+moussa@ns1:~$ sudo ufw allow from 192.168.5.0/24 to any port 53 proto tcp
+Rules updated
+moussa@ns1:~$ sudo ufw default deny incoming; sudo ufw default allow outgoing; sudo ufw logging on
+Default incoming policy changed to 'deny'
+(be sure to update your rules accordingly)
+Default outgoing policy changed to 'allow'
+(be sure to update your rules accordingly)
+Logging enabled
+moussa@ns1:~$ sudo ufw --force enable
+Firewall is active and enabled on system startup
+moussa@ns1:~$ sudo ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    192.168.5.0/24
+22/tcp                     ALLOW IN    192.168.244.0/24
+53/udp                     ALLOW IN    192.168.5.0/24
+53/tcp                     ALLOW IN    192.168.5.0/24

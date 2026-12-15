@@ -1,0 +1,17 @@
+moussa@ns1:~$ sudo rndc querylog on
+moussa@mussanf:~$ dig @192.168.5.10 ssh.groupe5.lab +short; dig @192.168.5.10 -x 192.168.5.11 +short
+srv-web.groupe5.lab.
+192.168.5.20
+ns2.groupe5.lab.
+moussa@ns1:~$ sudo tail -2 /var/log/named/requetes.log | sed 's/client @0x[0-9a-f]* //'
+15-Dec-2026 23:36:25.957 192.168.5.50#43487 (ssh.groupe5.lab): query: ssh.groupe5.lab IN A +E(0)K (192.168.5.10)
+15-Dec-2026 23:36:26.026 192.168.5.50#53796 (11.5.168.192.in-addr.arpa): query: 11.5.168.192.in-addr.arpa IN PTR
++E(0)K (192.168.5.10)
+moussa@ns1:~$ sudo grep -c denied /var/log/named/securite.log
+6
+moussa@ns1:~$ sudo grep denied /var/log/named/securite.log | tail -3 | sed 's/client @0x[0-9a-f]* //' | cut -c13-130
+23:34:39.401 security: info: 192.168.5.50#60568 (wikipedia.org): query (cache) 'wikipedia.org/A/IN' denied (allow-quer
+23:34:50.731 security: info: 192.168.5.50#45368 (wikipedia.org): query (cache) 'wikipedia.org/A/IN' denied (allow-quer
+23:35:00.400 security: error: 192.168.5.50#34821 (groupe5.lab): zone transfer 'groupe5.lab/AXFR/IN' denied
+moussa@ns1:~$ sudo grep 'UFW BLOCK' /var/log/ufw.log | grep -oE 'SRC=[^ ]+ DST=[^ ]+|PROTO=[^ ]+|DPT=[^ ]+' | paste -sd' '
+SRC=192.168.5.50 DST=192.168.5.10 PROTO=UDP DPT=53

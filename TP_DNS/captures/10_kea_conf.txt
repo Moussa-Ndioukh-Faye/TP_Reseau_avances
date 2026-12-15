@@ -1,0 +1,46 @@
+moussa@mussanf:~$ ip link show ens34 | grep link/ether
+    link/ether 00:0c:29:41:f6:a4 brd ff:ff:ff:ff:ff:ff
+moussa@dhcp:~$ cat /etc/kea/kea-dhcp4.conf
+{
+  "Dhcp4": {
+    "interfaces-config": {
+      "interfaces": [ "ens34" ]
+    },
+    "lease-database": {
+      "type": "memfile",
+      "persist": true,
+      "name": "/var/lib/kea/kea-leases4.csv",
+      "lfc-interval": 3600
+    },
+    "valid-lifetime": 86400,
+    "renew-timer": 43200,
+    "rebind-timer": 75600,
+    "authoritative": true,
+    "subnet4": [
+      {
+        "id": 1,
+        "subnet": "192.168.5.0/24",
+        "pools": [ { "pool": "192.168.5.100 - 192.168.5.200" } ],
+        "option-data": [
+          { "name": "domain-name-servers", "data": "192.168.5.10, 192.168.5.11" },
+          { "name": "domain-name",         "data": "groupe5.lab" },
+          { "name": "domain-search",       "data": "groupe5.lab" }
+        ],
+        "reservations": [
+          {
+            "hw-address": "00:0c:29:41:f6:a4",
+            "ip-address": "192.168.5.50",
+            "hostname": "client1"
+          }
+        ]
+      }
+    ],
+    "loggers": [
+      {
+        "name": "kea-dhcp4",
+        "output_options": [ { "output": "/var/log/kea/kea-dhcp4.log" } ],
+        "severity": "INFO"
+      }
+    ]
+  }
+}

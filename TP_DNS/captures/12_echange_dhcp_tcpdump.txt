@@ -1,0 +1,33 @@
+moussa@dhcp:~$ sudo timeout 90 tcpdump -ni ens34 -vvv port 67 or port 68 > /tmp/dhcp.txt 2>&1 &
+moussa@dhcp:~$ grep -E 'BOOTP/DHCP|DHCP-Message|Your-IP|Domain-Name |Domain-Name-Server |Server-ID|Lease-Time|packets captured' /tmp/dhcp.txt | sed 's/, length [0-9]*, xid.*//' | cut -c1-110
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:0c:29:41:f6:a4
+            DHCP-Message (53), length 1: Request
+              Subnet-Mask (1), Time-Zone (2), Domain-Name-Server (6), Hostname (12)
+              Domain-Name (15), MTU (26), BR (28), Classless-Static-Route (121)
+    192.168.5.5.67 > 255.255.255.255.68: [udp sum ok] BOOTP/DHCP, Reply
+            DHCP-Message (53), length 1: NACK
+            Server-ID (54), length 4: 192.168.5.5
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:0c:29:41:f6:a4
+            DHCP-Message (53), length 1: Discover
+              Subnet-Mask (1), Time-Zone (2), Domain-Name-Server (6), Hostname (12)
+              Domain-Name (15), MTU (26), BR (28), Classless-Static-Route (121)
+    192.168.5.5.67 > 192.168.5.50.68: [udp sum ok] BOOTP/DHCP, Reply
+          Your-IP 192.168.5.50
+            DHCP-Message (53), length 1: Offer
+            Domain-Name-Server (6), length 8: 192.168.5.10,192.168.5.11
+            Domain-Name (15), length 11: "groupe5.lab"
+            Lease-Time (51), length 4: 86400
+            Server-ID (54), length 4: 192.168.5.5
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:0c:29:41:f6:a4
+            DHCP-Message (53), length 1: Request
+              Subnet-Mask (1), Time-Zone (2), Domain-Name-Server (6), Hostname (12)
+              Domain-Name (15), MTU (26), BR (28), Classless-Static-Route (121)
+            Server-ID (54), length 4: 192.168.5.5
+    192.168.5.5.67 > 192.168.5.50.68: [udp sum ok] BOOTP/DHCP, Reply
+          Your-IP 192.168.5.50
+            DHCP-Message (53), length 1: ACK
+            Domain-Name-Server (6), length 8: 192.168.5.10,192.168.5.11
+            Domain-Name (15), length 11: "groupe5.lab"
+            Lease-Time (51), length 4: 86400
+            Server-ID (54), length 4: 192.168.5.5
+6 packets captured

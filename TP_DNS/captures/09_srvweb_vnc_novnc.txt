@@ -1,0 +1,15 @@
+moussa@srv-web:~$ systemctl is-active ssh
+active
+moussa@srv-web:~$ tigervncserver :1 -localhost yes -geometry 1280x800 -xstartup /usr/bin/xterm 2>&1 | grep -v '^$'
+/usr/bin/xauth:  file /home/moussa/.Xauthority does not exist
+New Xtigervnc server 'srv-web:1 (moussa)' on port 5901 for display :1.
+Use xtigervncviewer -SecurityTypes VncAuth -passwd /tmp/tigervnc.6MQnQK/passwd :1 to connect to the VNC server.
+moussa@srv-web:~$ ss -tlnp | grep -E '5901|6080'
+LISTEN 0      5          127.0.0.1:5901      0.0.0.0:*    users:(("Xtigervnc",pid=3557,fd=8))
+LISTEN 0      5              [::1]:5901         [::]:*    users:(("Xtigervnc",pid=3557,fd=9))
+moussa@srv-web:~$ nohup websockify --web=/usr/share/novnc/ 6080 localhost:5901 > ~/websockify.log 2>&1 & 
+[1] 3672
+moussa@srv-web:~$ ss -tlnp | grep -E '5901|6080'
+LISTEN 0      5          127.0.0.1:5901      0.0.0.0:*    users:(("Xtigervnc",pid=3557,fd=8))
+LISTEN 0      100          0.0.0.0:6080      0.0.0.0:*    users:(("websockify",pid=3672,fd=3))
+LISTEN 0      5              [::1]:5901         [::]:*    users:(("Xtigervnc",pid=3557,fd=9))

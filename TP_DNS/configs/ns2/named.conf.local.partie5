@@ -1,0 +1,17 @@
+//
+// Do any local configuration here
+//
+
+zone "groupe5.lab" {
+    type secondary;                     // = slave
+    primaries { 192.168.5.10; };        // = masters : où chercher la zone
+    file "/var/cache/bind/db.groupe5.lab";
+    masterfile-format text;             // copie lisible avec cat
+};
+
+zone "5.168.192.in-addr.arpa" {
+    type secondary;
+    primaries { 192.168.5.10; };
+    file "/var/cache/bind/db.192.168.5";
+    masterfile-format text;
+};

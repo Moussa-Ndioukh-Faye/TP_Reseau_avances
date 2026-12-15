@@ -1,0 +1,24 @@
+// ACL : les seules machines autorisées à interroger ns1
+acl "lan" {
+    localhost;
+    192.168.5.0/24;
+};
+
+options {
+    directory "/var/cache/bind";            // cache et fichiers de travail
+
+    listen-on { 127.0.0.1; 192.168.5.11; }; // adresses où named écoute
+    listen-on-v6 { none; };
+
+    allow-query { lan; };                   // qui peut poser une question
+    recursion yes;                          // ns1 est aussi un résolveur
+    allow-recursion { lan; };               // ... mais seulement pour le LAN
+    allow-transfer { none; };               // aucun transfert de zone par défaut
+
+    forwarders { 8.8.8.8; 1.1.1.1; };       // redirecteurs pour Internet
+    dnssec-validation auto;
+
+    version "non communiquee";              // masque la version de BIND
+    hostname none;
+    server-id none;
+};

@@ -1,0 +1,8 @@
+moussa@ns1:~$ sudo named-checkconf
+moussa@ns1:~$ sudo named-checkzone groupe5.lab /etc/bind/zones/db.groupe5.lab
+zone groupe5.lab/IN: loaded serial 2026121501
+OK
+moussa@ns1:~$ sudo systemctl restart named
+moussa@ns1:~$ sudo journalctl -u named --no-pager -o cat | grep groupe5 | tail -2
+zone groupe5.lab/IN: loaded serial 2026121501
+zone groupe5.lab/IN: sending notifies (serial 2026121501)

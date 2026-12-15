@@ -1,0 +1,29 @@
+; Zone directe groupe5.lab - ns1
+$TTL 86400
+@   IN  SOA ns1.groupe5.lab. admin.groupe5.lab. (
+        2026121501  ; Serial (AAAAMMJJnn) : +1 a chaque modification
+        3600        ; Refresh : ns2 verifie toutes les heures
+        900         ; Retry
+        604800      ; Expire : ns2 repond encore 7 jours sans ns1
+        86400 )     ; TTL negatif
+
+; Serveurs de noms
+@           IN  NS      ns1.groupe5.lab.
+@           IN  NS      ns2.groupe5.lab.
+
+; Messagerie et texte
+@           IN  MX  10  mail.groupe5.lab.
+@           IN  TXT     "TP DNS groupe 5 - L3 GLSI ESP"
+@           IN  TXT     "v=spf1 mx -all"
+
+; Machines
+dhcp        IN  A       192.168.5.5
+ns1         IN  A       192.168.5.10
+ns2         IN  A       192.168.5.11
+srv-web     IN  A       192.168.5.20
+mail        IN  A       192.168.5.20
+client1     IN  A       192.168.5.50
+
+; Alias
+ssh         IN  CNAME   srv-web
+novnc       IN  CNAME   srv-web

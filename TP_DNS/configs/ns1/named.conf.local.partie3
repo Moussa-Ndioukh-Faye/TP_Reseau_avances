@@ -1,0 +1,13 @@
+//
+// Do any local configuration here
+//
+
+zone "groupe5.lab" {
+    type primary;                               // = master : ns1 détient l'original
+    file "/etc/bind/zones/db.groupe5.lab";
+};
+
+zone "5.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/zones/db.192.168.5";
+};

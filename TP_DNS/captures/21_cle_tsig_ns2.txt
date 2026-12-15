@@ -1,0 +1,7 @@
+moussa@ns2:~$ sudo mv /tmp/ns1-ns2.key /etc/bind/ns1-ns2.key && sudo chown root:bind /etc/bind/ns1-ns2.key && sudo chmod 640 /etc/bind/ns1-ns2.key
+moussa@ns2:~$ ls -l /etc/bind/ns1-ns2.key; sudo cat /etc/bind/ns1-ns2.key
+-rw-r----- 1 root bind 99 déc.  15 23:20 /etc/bind/ns1-ns2.key
+key "ns1-ns2" {
+        algorithm hmac-sha256;
+        secret "***";
+};

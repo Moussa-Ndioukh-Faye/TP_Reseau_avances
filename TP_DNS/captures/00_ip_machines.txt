@@ -1,0 +1,28 @@
+moussa@dhcp:~$ hostname; ip -br a
+dhcp
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens33            UP             192.168.244.132/24 metric 100 fe80::20c:29ff:fe2c:416d/64 
+ens34            UP             192.168.5.5/24 fe80::20c:29ff:fe2c:4177/64 
+moussa@ns1:~$ hostname; ip -br a
+ns1
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens33            UP             192.168.244.129/24 metric 100 fe80::20c:29ff:fe36:7841/64 
+ens34            UP             192.168.5.10/24 fe80::20c:29ff:fe36:784b/64 
+moussa@ns2:~$ hostname; ip -br a
+ns2
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens33            UP             192.168.244.130/24 metric 100 fe80::20c:29ff:fe7e:3dea/64 
+ens34            UP             192.168.5.11/24 fe80::20c:29ff:fe7e:3df4/64 
+moussa@srv-web:~$ hostname; ip -br a
+srv-web
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+ens33            UP             192.168.244.131/24 metric 100 fe80::20c:29ff:fec8:4a7b/64 
+ens34            UP             192.168.5.20/24 fe80::20c:29ff:fec8:4a85/64 
+moussa@ns1:~$ ping -c2 192.168.5.20
+PING 192.168.5.20 (192.168.5.20) 56(84) bytes of data.
+64 bytes from 192.168.5.20: icmp_seq=1 ttl=64 time=0.884 ms
+64 bytes from 192.168.5.20: icmp_seq=2 ttl=64 time=3.66 ms
+
+--- 192.168.5.20 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+rtt min/avg/max/mdev = 0.884/2.271/3.659/1.387 ms

@@ -1,0 +1,19 @@
+moussa@ns1:~$ cat /etc/bind/named.conf.local | grep -v '^//'
+
+zone "groupe5.lab" {
+    type primary;
+    file "/etc/bind/zones/db.groupe5.lab";
+    allow-transfer { 192.168.5.11; };       // seul ns2 peut copier la zone
+    also-notify { 192.168.5.11; };          // ns2 est prévenu de chaque changement
+    notify yes;
+};
+
+zone "5.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/zones/db.192.168.5";
+    allow-transfer { 192.168.5.11; };
+    also-notify { 192.168.5.11; };
+    notify yes;
+};
+moussa@ns1:~$ sudo named-checkconf && sudo systemctl restart named && echo "named redémarré"
+named redémarré

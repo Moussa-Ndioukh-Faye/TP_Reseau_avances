@@ -1,0 +1,8 @@
+//
+// Do any local configuration here
+//
+
+zone "groupe5.lab" {
+    type primary;                               // = master : ns1 détient l'original
+    file "/etc/bind/zones/db.groupe5.lab";
+};

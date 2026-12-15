@@ -1,0 +1,13 @@
+moussa@ns1:~$ dig @192.168.5.10 wikipedia.org | grep -E 'status|^wikipedia|Query time|SERVER'
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 52086
+wikipedia.org.          180     IN      A       185.15.59.224
+;; Query time: 417 msec
+;; SERVER: 192.168.5.10#53(192.168.5.10) (UDP)
+moussa@ns1:~$ sleep 5; dig @192.168.5.10 wikipedia.org | grep -E 'status|^wikipedia|Query time|SERVER'
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 19043
+wikipedia.org.          174     IN      A       185.15.59.224
+;; Query time: 1 msec
+;; SERVER: 192.168.5.10#53(192.168.5.10) (UDP)
+moussa@ns1:~$ sudo rndc dumpdb -cache
+moussa@ns1:~$ sudo grep -i '^wikipedia' /var/cache/bind/named_dump.db
+wikipedia.org.          2804    \-DS    ;-$NXRRSET

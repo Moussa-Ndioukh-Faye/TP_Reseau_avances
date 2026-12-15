@@ -1,0 +1,17 @@
+moussa@ns1:~$ dig @192.168.5.10 groupe5.lab SOA +noall +answer +comments | grep -E 'flags|SOA'
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+; EDNS: version: 0, flags:; udp: 1232
+groupe5.lab.            86400   IN      SOA     ns1.groupe5.lab. admin.groupe5.lab. 2026121501 3600 900 604800 86400
+moussa@ns1:~$ dig @192.168.5.10 groupe5.lab NS +short
+ns1.groupe5.lab.
+ns2.groupe5.lab.
+moussa@ns1:~$ dig @192.168.5.10 ns1.groupe5.lab +short
+192.168.5.10
+moussa@ns1:~$ dig @192.168.5.10 ssh.groupe5.lab +noall +answer
+ssh.groupe5.lab.        86400   IN      CNAME   srv-web.groupe5.lab.
+srv-web.groupe5.lab.    86400   IN      A       192.168.5.20
+moussa@ns1:~$ dig @192.168.5.10 groupe5.lab MX +short
+10 mail.groupe5.lab.
+moussa@ns1:~$ dig @192.168.5.10 groupe5.lab TXT +short
+"TP DNS groupe 5 - L3 GLSI ESP"
+"v=spf1 mx -all"

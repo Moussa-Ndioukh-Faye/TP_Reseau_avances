@@ -1,0 +1,11 @@
+moussa@dhcp:~$ sudo kea-dhcp4 -t /etc/kea/kea-dhcp4.conf 2>&1 | grep -c ERROR
+0
+moussa@dhcp:~$ sudo systemctl restart kea-dhcp4-server
+moussa@dhcp:~$ systemctl status kea-dhcp4-server --no-pager | head -5
+● kea-dhcp4-server.service - Kea IPv4 DHCP daemon
+     Loaded: loaded (/usr/lib/systemd/system/kea-dhcp4-server.service; enabled; preset: enabled)
+     Active: active (running) since Tue 2026-12-15 23:32:29 GMT; 727ms ago
+       Docs: man:kea-dhcp4(8)
+   Main PID: 2237 (kea-dhcp4)
+moussa@dhcp:~$ sudo ss -ulnp | grep ':67 '
+UNCONN 0      0                192.168.5.5:67        0.0.0.0:*    users:(("kea-dhcp4",pid=2237,fd=12))

@@ -1,0 +1,28 @@
+moussa@ns2:~$ sudo journalctl -u named --no-pager -o cat | grep -E "groupe5.lab.*(Transfer status|transferred serial)" | tail -2
+zone groupe5.lab/IN: transferred serial 2026121503: TSIG 'ns1-ns2'
+transfer of 'groupe5.lab/IN' from 192.168.5.10#53: Transfer status: success
+moussa@ns2:~$ dig @192.168.5.10 groupe5.lab AXFR | tail -1
+; Transfer failed.
+moussa@ns2:~$ sudo dig @192.168.5.10 groupe5.lab AXFR -k /etc/bind/ns1-ns2.key | grep -vE '^;|^$|TSIG'
+groupe5.lab.            86400   IN      SOA     ns1.groupe5.lab. admin.groupe5.lab. 2026121503 3600 900 604800 86400
+groupe5.lab.            86400   IN      NS      ns1.groupe5.lab.
+groupe5.lab.            86400   IN      NS      ns2.groupe5.lab.
+groupe5.lab.            86400   IN      MX      10 mail.groupe5.lab.
+groupe5.lab.            86400   IN      TXT     "v=spf1 mx -all"
+groupe5.lab.            86400   IN      TXT     "TP DNS groupe 5 - L3 GLSI ESP"
+client1.groupe5.lab.    86400   IN      A       192.168.5.50
+dhcp.groupe5.lab.       86400   IN      A       192.168.5.5
+mail.groupe5.lab.       86400   IN      A       192.168.5.20
+novnc.groupe5.lab.      86400   IN      CNAME   srv-web.groupe5.lab.
+ns1.groupe5.lab.        86400   IN      A       192.168.5.10
+ns2.groupe5.lab.        86400   IN      A       192.168.5.11
+srv-web.groupe5.lab.    86400   IN      A       192.168.5.20
+ssh.groupe5.lab.        86400   IN      CNAME   srv-web.groupe5.lab.
+groupe5.lab.            86400   IN      SOA     ns1.groupe5.lab. admin.groupe5.lab. 2026121503 3600 900 604800 86400
+moussa@ns1:~$ sudo grep -E 'denied|TSIG' /var/log/named/securite.log | sed 's/^.*client @0x[0-9a-f]* //' | tail -4
+192.168.5.11#37823 (groupe5.lab): zone transfer 'groupe5.lab/AXFR/IN' denied
+192.168.5.11#46457/key ns1-ns2 (groupe5.lab): transfer of 'groupe5.lab/IN': AXFR started: TSIG ns1-ns2 (serial
+2026121503)
+192.168.5.11#40605 (groupe5.lab): zone transfer 'groupe5.lab/AXFR/IN' denied
+192.168.5.11#39985/key ns1-ns2 (groupe5.lab): transfer of 'groupe5.lab/IN': AXFR started: TSIG ns1-ns2 (serial
+2026121503)
