@@ -1,6 +1,0 @@
-moussa@mussanf:~$ dig @192.168.5.10 version.bind CHAOS TXT +short
-"non communiquee"
-moussa@mussanf:~$ dig @192.168.5.11 version.bind CHAOS TXT +short
-"non communiquee"
-moussa@mussanf:~$ dig @192.168.5.10 hostname.bind CHAOS TXT | grep -E 'status'
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 13690

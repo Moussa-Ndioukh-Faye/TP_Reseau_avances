@@ -1,8 +1,0 @@
-moussa@mussanf:~$ dig @192.168.5.10 groupe5.lab AXFR | tail -1
-; Transfer failed.
-moussa@mussanf:~$ dig @192.168.5.11 groupe5.lab AXFR | tail -1
-; Transfer failed.
-moussa@ns1:~$ sudo grep "AXFR/IN' denied" /var/log/named/securite.log | grep 192.168.5.50 | tail -1 | sed 's/client @0x[0-9a-f]* //'
-15-Dec-2026 23:35:00.400 security: error: 192.168.5.50#34821 (groupe5.lab): zone transfer 'groupe5.lab/AXFR/IN' denied
-moussa@ns2:~$ sudo journalctl -u named --no-pager -o cat | grep denied | tail -1 | sed 's/client @0x[0-9a-f]* //'
-192.168.5.50#46003 (groupe5.lab): zone transfer 'groupe5.lab/AXFR/IN' denied

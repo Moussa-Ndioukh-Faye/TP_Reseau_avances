@@ -1,9 +1,0 @@
-moussa@mussanf:~$ ssh moussa@ssh.groupe5.lab hostname
-srv-web
-moussa@mussanf:~$ ssh moussa@ssh.groupe5.lab 'hostname -I; uptime -p'
-192.168.244.131 192.168.5.20
-up 32 minutes
-moussa@mussanf:~$ wget -S --spider http://novnc.groupe5.lab:6080/vnc.html 2>&1 | grep -E 'Résolution|Connexion|HTTP/'
-Résolution de novnc.groupe5.lab (novnc.groupe5.lab)… 192.168.5.20
-Connexion à novnc.groupe5.lab (novnc.groupe5.lab)|192.168.5.20|:6080… connecté.
-  HTTP/1.1 200 OK
