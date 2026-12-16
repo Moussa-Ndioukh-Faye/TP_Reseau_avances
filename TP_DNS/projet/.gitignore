@@ -1,0 +1,4 @@
+# jamais de secret dans le dépôt
+*.key
+*.bak
+identifiants*

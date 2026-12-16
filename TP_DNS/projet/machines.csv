@@ -1,0 +1,7 @@
+# Matrice des machines du TP DNS (groupe 50)
+# nom;adresse IP;adresse MAC (réservation Kea, facultatif);alias (CNAME, séparés par des virgules)
+dhcp;192.168.50.5;;
+ns1;192.168.50.10;;
+ns2;192.168.50.11;;
+srv-web;192.168.50.20;;ssh,novnc
+client1;192.168.50.50;00:0c:29:41:f6:a4;

@@ -1,0 +1,18 @@
+; Fichier généré par deploy.sh à partir de machines.csv — ne pas modifier à la main
+$TTL 86400
+@   IN  SOA ns1.groupe50.lab. admin.groupe50.lab. (
+        2026121604  ; Serial (AAAAMMJJnn) : +1 à chaque modification
+        3600        ; Refresh : ns2 vérifie toutes les heures
+        900         ; Retry
+        604800      ; Expire : ns2 répond encore 7 jours sans ns1
+        86400 )     ; TTL négatif
+
+@           IN  NS      ns1.groupe50.lab.
+@           IN  NS      ns2.groupe50.lab.
+
+; Pointeurs (dernier octet -> nom)
+5    IN  PTR     dhcp.groupe50.lab.
+10   IN  PTR     ns1.groupe50.lab.
+11   IN  PTR     ns2.groupe50.lab.
+20   IN  PTR     srv-web.groupe50.lab.
+50   IN  PTR     client1.groupe50.lab.

@@ -1,0 +1,11 @@
+# /etc/ssh/sshd_config de srv-web (lignes actives, commentaires retirés)
+Include /etc/ssh/sshd_config.d/*.conf
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding yes
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem	sftp	/usr/lib/openssh/sftp-server
+
+# /etc/ssh/sshd_config.d/50-cloud-init.conf
+PasswordAuthentication yes

@@ -1,0 +1,20 @@
+// Généré par deploy.sh — ns2, serveur secondaire
+include "/etc/bind/ns1-ns2.key";
+
+server 192.168.50.10 {
+    keys { "ns1-ns2"; };                // toute requête de ns2 vers ns1 est signée
+};
+
+zone "groupe50.lab" {
+    type secondary;
+    primaries { 192.168.50.10; };
+    file "/var/cache/bind/db.groupe50.lab";
+    masterfile-format text;
+};
+
+zone "50.168.192.in-addr.arpa" {
+    type secondary;
+    primaries { 192.168.50.10; };
+    file "/var/cache/bind/db.192.168.50";
+    masterfile-format text;
+};
