@@ -1,0 +1,24 @@
+; Fichier généré par deploy.sh à partir de machines.csv — ne pas modifier à la main
+$TTL 86400
+@   IN  SOA ns1.groupe50.lab. admin.groupe50.lab. (
+        2026121606  ; Serial (AAAAMMJJnn) : +1 à chaque modification
+        3600        ; Refresh : ns2 vérifie toutes les heures
+        900         ; Retry
+        604800      ; Expire : ns2 répond encore 7 jours sans ns1
+        86400 )     ; TTL négatif
+
+@           IN  NS      ns1.groupe50.lab.
+@           IN  NS      ns2.groupe50.lab.
+@           IN  MX  10  srv-web.groupe50.lab.
+@           IN  TXT     "TP DNS groupe 50 - L3 GLSI ESP"
+
+; Machines
+dhcp         IN  A       192.168.50.5
+ns1          IN  A       192.168.50.10
+ns2          IN  A       192.168.50.11
+srv-web      IN  A       192.168.50.20
+client1      IN  A       192.168.50.50
+
+; Alias
+ssh          IN  CNAME   srv-web
+novnc        IN  CNAME   srv-web

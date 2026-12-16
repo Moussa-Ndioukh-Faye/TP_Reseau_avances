@@ -35,13 +35,14 @@
 1. [Introduction](#1-introduction)
 2. [Environnement de travail](#2-environnement-de-travail)
 3. [Cache récursif sur ns1](#3-cache-récursif-sur-ns1)
-4. [Zone directe groupe5.lab](#4-zone-directe-groupe5lab)
+4. [Zone directe groupe50.lab](#4-zone-directe-groupe50lab)
 5. [Zone inverse](#5-zone-inverse)
 6. [Intégration avec Kea](#6-intégration-avec-kea)
 7. [Serveur secondaire ns2](#7-serveur-secondaire-ns2)
 8. [Sécurisation](#8-sécurisation)
-9. [Difficultés rencontrées](#9-difficultés-rencontrées)
-10. [Conclusion](#10-conclusion)
+9. [Automatisation : matrice des machines et tests](#9-automatisation--matrice-des-machines-et-tests)
+10. [Difficultés rencontrées](#10-difficultés-rencontrées)
+11. [Conclusion](#11-conclusion)
 
 ---
 
@@ -57,28 +58,28 @@ Un serveur DNS peut jouer deux rôles :
 **BIND9** est le serveur DNS de l'ISC, le plus répandu sous Linux. **Kea**, également développé par l'ISC, est le serveur DHCP utilisé pour distribuer automatiquement aux clients les serveurs DNS et le nom de domaine.
 
 > **Objectif du TP**
-> Mettre en place le DNS du domaine `groupe5.lab` : un cache récursif avec ACL, les zones directe et inverse, la distribution des paramètres DNS par Kea, un serveur secondaire synchronisé, puis la sécurisation du service (TSIG, version masquée, pare-feu, journaux).
+> Mettre en place le DNS du domaine `groupe50.lab` : un cache récursif avec ACL, les zones directe et inverse, la distribution des paramètres DNS par Kea, un serveur secondaire synchronisé, puis la sécurisation du service (TSIG, version masquée, pare-feu, journaux).
 
 ---
 
 ## 2. Environnement de travail
 
-Le TP a été réalisé avec le **groupe 5** : domaine `groupe5.lab`, réseau `192.168.5.0/24`.
+Le TP a été réalisé avec le **groupe 50** : domaine `groupe50.lab`, réseau `192.168.50.0/24`.
 
 Quatre machines virtuelles **Ubuntu Server 24.04.5** ont été installées dans VMware Workstation à partir de l'ISO officielle. Une première VM a été installée, puis clonée trois fois, et chaque clone a reçu son propre nom, son propre `machine-id` et ses propres clés SSH. Le rôle de **client1** est tenu par notre VM Ubuntu Desktop `mussanf`.
 
 | Machine | Rôle | Adresse LAN (`ens34`) | Logiciels |
 |---|---|---|---|
-| `dhcp` | Serveur DHCP | `192.168.5.5/24` | Kea 2.4.1 |
-| `ns1` | DNS primaire + cache | `192.168.5.10/24` | BIND 9.18.39 |
-| `ns2` | DNS secondaire | `192.168.5.11/24` | BIND 9.18.39 |
-| `srv-web` | SSH + noVNC | `192.168.5.20/24` | OpenSSH, TigerVNC, noVNC |
-| `client1` (`mussanf`) | Poste de test | `192.168.5.50` (réservée par Kea) | dig, ssh, wget |
+| `dhcp` | Serveur DHCP | `192.168.50.5/24` | Kea 2.4.1 |
+| `ns1` | DNS primaire + cache | `192.168.50.10/24` | BIND 9.18.39 |
+| `ns2` | DNS secondaire | `192.168.50.11/24` | BIND 9.18.39 |
+| `srv-web` | SSH + noVNC | `192.168.50.20/24` | OpenSSH, TigerVNC, noVNC |
+| `client1` (`mussanf`) | Poste de test | `192.168.50.50` (réservée par Kea) | dig, ssh, wget |
 
 Chaque VM a deux cartes : `ens34` sur un **segment LAN VMware** isolé (équivalent du « réseau interne labX ») et `ens33` en **NAT** pour l'accès Internet (installation des paquets et redirecteurs de ns1).
 
 ```
-                         Segment LAN 192.168.5.0/24 (ens34)
+                         Segment LAN 192.168.50.0/24 (ens34)
    ┌──────────┬──────────────┬──────────────┬──────────────┬─────────────────┐
    │          │              │              │              │                 │
  dhcp .5    ns1 .10        ns2 .11      srv-web .20      client1 .50
@@ -117,13 +118,13 @@ Le fichier `/etc/bind/named.conf.options` est remplacé par la configuration sui
 // ACL : les seules machines autorisées à interroger ns1
 acl "lan" {
     localhost;
-    192.168.5.0/24;
+    192.168.50.0/24;
 };
 
 options {
     directory "/var/cache/bind";            // cache et fichiers de travail
 
-    listen-on { 127.0.0.1; 192.168.5.10; }; // adresses où named écoute
+    listen-on { 127.0.0.1; 192.168.50.10; }; // adresses où named écoute
     listen-on-v6 { none; };
 
     allow-query { lan; };                   // qui peut poser une question
@@ -152,18 +153,18 @@ Les VM n'ayant pas de route IPv6, le journal affichait des erreurs `network unre
 On interroge deux fois de suite ns1 pour le même nom :
 
 ```bash
-dig @192.168.5.10 wikipedia.org
-dig @192.168.5.10 wikipedia.org
+dig @192.168.50.10 wikipedia.org
+dig @192.168.50.10 wikipedia.org
 sudo rndc dumpdb -cache
 ```
 
 <p align="center"><img src="captures/03_ns1_cache_query_time.png" alt="03_ns1_cache_query_time" width="850"></p>
-<p align="center"><i>Figure 3 – Cache vidé, puis deux requêtes identiques : 483 ms, puis 2 ms ; l'enregistrement est présent dans le cache (<code>rndc dumpdb</code>)</i></p>
+<p align="center"><i>Figure 3 – Cache vidé, puis deux requêtes identiques : 425 ms, puis 2 ms ; l'enregistrement est présent dans le cache (<code>rndc dumpdb</code>)</i></p>
 
 | Requête | Query time | TTL de l'enregistrement |
 |---|---|---|
-| 1ʳᵉ (cache vidé par `rndc flush`) | **483 ms** | 160 s |
-| 2ᵉ (quelques secondes plus tard) | **2 ms** | 156 s |
+| 1ʳᵉ (cache vidé par `rndc flush`) | **425 ms** | 113 s |
+| 2ᵉ (quelques secondes plus tard) | **2 ms** | 109 s |
 
 La première fois, ns1 a dû interroger un redirecteur sur Internet. La deuxième fois, il répond directement depuis son **cache** : le temps tombe à 2 ms et le TTL a diminué de 4 secondes, le temps écoulé entre les deux requêtes. Le contenu du cache, écrit sur disque par `rndc dumpdb -cache`, contient bien l'adresse 185.15.59.224 (dernière commande de la figure 3).
 
@@ -173,9 +174,9 @@ Pour prouver que l'ACL filtre bien les clients, client1 en est temporairement ex
 
 ```c
 acl "lan" {
-    !192.168.5.50;          // TEST : client1 exclu
+    !192.168.50.50;          // TEST : client1 exclu
     localhost;
-    192.168.5.0/24;
+    192.168.50.0/24;
 };
 ```
 
@@ -188,70 +189,65 @@ ns1 répond `REFUSED` et journalise la requête refusée. La ligne de test a ens
 
 ---
 
-## 4. Zone directe groupe5.lab
+## 4. Zone directe groupe50.lab
 
 ### 4.1 Déclaration et fichier de zone
 
-La zone est déclarée dans `/etc/bind/named.conf.local`, et son fichier est placé dans `/etc/bind/zones/` :
+La zone est déclarée dans `/etc/bind/named.conf.local`, et son fichier est placé dans `/etc/bind/zones/`. Ce fichier est **généré** par notre script `deploy.sh` à partir de la matrice des machines (voir [section 9](#9-automatisation--matrice-des-machines-et-tests)) :
 
 ```c
-zone "groupe5.lab" {
+zone "groupe50.lab" {
     type primary;                               // = master : ns1 détient l'original
-    file "/etc/bind/zones/db.groupe5.lab";
+    file "/etc/bind/zones/db.groupe50.lab";
 };
 ```
 
 ```dns
-; Zone directe groupe5.lab - ns1
+; Fichier généré par deploy.sh à partir de machines.csv — ne pas modifier à la main
 $TTL 86400
-@   IN  SOA ns1.groupe5.lab. admin.groupe5.lab. (
-        2026121501  ; Serial (AAAAMMJJnn) : +1 a chaque modification
-        3600        ; Refresh : ns2 verifie toutes les heures
+@   IN  SOA ns1.groupe50.lab. admin.groupe50.lab. (
+        2026121606  ; Serial (AAAAMMJJnn) : +1 à chaque modification
+        3600        ; Refresh : ns2 vérifie toutes les heures
         900         ; Retry
-        604800      ; Expire : ns2 repond encore 7 jours sans ns1
-        86400 )     ; TTL negatif
+        604800      ; Expire : ns2 répond encore 7 jours sans ns1
+        86400 )     ; TTL négatif
 
-; Serveurs de noms
-@           IN  NS      ns1.groupe5.lab.
-@           IN  NS      ns2.groupe5.lab.
-
-; Messagerie et texte
-@           IN  MX  10  mail.groupe5.lab.
-@           IN  TXT     "TP DNS groupe 5 - L3 GLSI ESP"
-@           IN  TXT     "v=spf1 mx -all"
+@           IN  NS      ns1.groupe50.lab.
+@           IN  NS      ns2.groupe50.lab.
+@           IN  MX  10  srv-web.groupe50.lab.
+@           IN  TXT     "TP DNS groupe 50 - L3 GLSI ESP"
 
 ; Machines
-dhcp        IN  A       192.168.5.5
-ns1         IN  A       192.168.5.10
-ns2         IN  A       192.168.5.11
-srv-web     IN  A       192.168.5.20
-mail        IN  A       192.168.5.20
-client1     IN  A       192.168.5.50
+dhcp         IN  A       192.168.50.5
+ns1          IN  A       192.168.50.10
+ns2          IN  A       192.168.50.11
+srv-web      IN  A       192.168.50.20
+client1      IN  A       192.168.50.50
 
 ; Alias
-ssh         IN  CNAME   srv-web
-novnc       IN  CNAME   srv-web
+ssh          IN  CNAME   srv-web
+novnc        IN  CNAME   srv-web
 ```
 
 | Enregistrement | Rôle |
 |---|---|
-| **SOA** | Début de l'autorité : serveur primaire, contact (`admin.groupe5.lab.` = admin@groupe5.lab), numéro de série et minuteries de synchronisation du secondaire |
+| **SOA** | Début de l'autorité : serveur primaire, contact (`admin.groupe50.lab.` = admin@groupe50.lab), numéro de série et minuteries de synchronisation du secondaire |
 | **NS** | Serveurs faisant autorité pour la zone : ns1 et ns2 |
 | **A** | Nom → adresse IPv4, une ligne par machine |
 | **CNAME** | Alias : `ssh` et `novnc` renvoient vers `srv-web` |
-| **MX** | Serveur de messagerie du domaine, priorité 10. Il pointe vers `mail`, qui a un enregistrement A (un MX ne doit pas viser un CNAME) |
-| **TXT** | Texte libre : une description et une politique SPF |
+| **MX** | Serveur de messagerie du domaine, priorité 10. Il pointe vers `srv-web`, qui a un enregistrement A (un MX ne doit pas viser un CNAME) |
+| **TXT** | Texte libre : une description du domaine |
 
-`@` désigne la zone elle-même. Les noms sans point final (`srv-web`) sont complétés par `.groupe5.lab.`.
+`@` désigne la zone elle-même. Les noms sans point final (`srv-web`) sont complétés par `.groupe50.lab.`.
 
 <p align="center"><img src="captures/04_ns1_zone_directe.png" alt="04_ns1_zone_directe" width="850"></p>
-<p align="center"><i>Figure 6 – Fichier <code>db.groupe5.lab</code> et validation par <code>named-checkzone</code> (<code>OK</code>)</i></p>
+<p align="center"><i>Figure 6 – Fichier <code>db.groupe50.lab</code> et validation par <code>named-checkzone</code> (<code>OK</code>)</i></p>
 
 ### 4.2 Validation
 
 ```bash
 sudo named-checkconf
-sudo named-checkzone groupe5.lab /etc/bind/zones/db.groupe5.lab
+sudo named-checkzone groupe50.lab /etc/bind/zones/db.groupe50.lab
 sudo systemctl restart named
 ```
 
@@ -260,7 +256,7 @@ sudo systemctl restart named
 <p align="center"><img src="captures/06_ns1_tests_dig.png" alt="06_ns1_tests_dig" width="850"></p>
 <p align="center"><i>Figure 7 – Interrogation des enregistrements SOA, NS, A, CNAME, MX, TXT, puis résolution inverse des cinq machines avec <code>dig -x</code></i></p>
 
-Tous les enregistrements répondent. La ligne `flags: qr aa rd ra` contient **`aa`** (*authoritative answer*) : ns1 répond pour sa propre zone, sans passer par un cache. Pour `ssh.groupe5.lab`, la réponse contient le CNAME **puis** l'enregistrement A de `srv-web`.
+Tous les enregistrements répondent. La ligne `flags: qr aa rd ra` contient **`aa`** (*authoritative answer*) : ns1 répond pour sa propre zone, sans passer par un cache. Pour `ssh.groupe50.lab`, la réponse contient le CNAME **puis** l'enregistrement A de `srv-web`.
 
 ### 4.4 Connexion par nom en SSH et noVNC
 
@@ -280,43 +276,43 @@ websockify --web=/usr/share/novnc/ 6080 localhost:5901
 Depuis client1, on se connecte ensuite **par nom**, grâce aux alias CNAME :
 
 ```bash
-ssh moussa@ssh.groupe5.lab hostname
-wget -S --spider http://novnc.groupe5.lab:6080/vnc.html
+ssh moussa@ssh.groupe50.lab hostname
+wget -S --spider http://novnc.groupe50.lab:6080/vnc.html
 ```
 
 <p align="center"><img src="captures/16_client1_ping_ssh_novnc.png" alt="16_client1_ping_ssh_novnc" width="850"></p>
-<p align="center"><i>Figure 9 – Console de client1 : DNS et domaine reçus de Kea, <code>ping srv-web</code> en nom court, SSH par <code>ssh.groupe5.lab</code> et page noVNC par <code>novnc.groupe5.lab</code> (<code>HTTP/1.1 200 OK</code>)</i></p>
+<p align="center"><i>Figure 9 – Console de client1 : DNS et domaine reçus de Kea, <code>ping srv-web</code> en nom court, SSH par <code>ssh.groupe50.lab</code> et page noVNC par <code>novnc.groupe50.lab</code> (<code>HTTP/1.1 200 OK</code>)</i></p>
 
 ---
 
 ## 5. Zone inverse
 
-La zone inverse porte le nom de la partie réseau écrite à l'envers, suivie de `in-addr.arpa` : `192.168.5` devient `5.168.192.in-addr.arpa`.
+La zone inverse porte le nom de la partie réseau écrite à l'envers, suivie de `in-addr.arpa` : `192.168.50` devient `50.168.192.in-addr.arpa`.
 
 ```c
-zone "5.168.192.in-addr.arpa" {
+zone "50.168.192.in-addr.arpa" {
     type primary;
-    file "/etc/bind/zones/db.192.168.5";
+    file "/etc/bind/zones/db.192.168.50";
 };
 ```
 
 ```dns
-@       IN  NS      ns1.groupe5.lab.
-@       IN  NS      ns2.groupe5.lab.
+@       IN  NS      ns1.groupe50.lab.
+@       IN  NS      ns2.groupe50.lab.
 
-5       IN  PTR     dhcp.groupe5.lab.
-10      IN  PTR     ns1.groupe5.lab.
-11      IN  PTR     ns2.groupe5.lab.
-20      IN  PTR     srv-web.groupe5.lab.
-50      IN  PTR     client1.groupe5.lab.
+5       IN  PTR     dhcp.groupe50.lab.
+10      IN  PTR     ns1.groupe50.lab.
+11      IN  PTR     ns2.groupe50.lab.
+20      IN  PTR     srv-web.groupe50.lab.
+50      IN  PTR     client1.groupe50.lab.
 ```
 
-Il n'y a pas de PTR pour `mail`, `ssh` ni `novnc` : l'adresse `.20` a déjà son nom principal, `srv-web`. Une adresse correspond à un seul PTR.
+Il n'y a pas de PTR pour `ssh` ni `novnc` : l'adresse `.20` a déjà son nom principal, `srv-web`. Une adresse correspond à un seul PTR.
 
 <p align="center"><img src="captures/05_ns1_declarations_zone_inverse.png" alt="05_ns1_declarations_zone_inverse" width="850"></p>
 <p align="center"><i>Figure 10 – Déclaration des deux zones dans <code>named.conf.local</code>, enregistrements PTR et validation de la zone inverse</i></p>
 
-La section QUESTION montre le mécanisme : `dig -x 192.168.5.20` retourne l'adresse et ajoute `in-addr.arpa`, ce qui donne une question de type **PTR** sur `20.5.168.192.in-addr.arpa.`
+La section QUESTION montre le mécanisme : `dig -x 192.168.50.20` retourne l'adresse et ajoute `in-addr.arpa`, ce qui donne une question de type **PTR** sur `20.50.168.192.in-addr.arpa.`
 
 ---
 
@@ -324,16 +320,16 @@ La section QUESTION montre le mécanisme : `dig -x 192.168.5.20` retourne l'adre
 
 ### 6.1 Configuration de Kea
 
-Le serveur `dhcp` distribue les adresses du réseau 192.168.5.0/24, les **deux serveurs DNS** (ns1 puis ns2) et le **nom de domaine**. client1 reçoit toujours `192.168.5.50` grâce à une réservation sur son adresse MAC.
+Le serveur `dhcp` distribue les adresses du réseau 192.168.50.0/24, les **deux serveurs DNS** (ns1 puis ns2) et le **nom de domaine**. client1 reçoit toujours `192.168.50.50` grâce à une réservation sur son adresse MAC.
 
 ```json
 "option-data": [
-  { "name": "domain-name-servers", "data": "192.168.5.10, 192.168.5.11" },
-  { "name": "domain-name",         "data": "groupe5.lab" },
-  { "name": "domain-search",       "data": "groupe5.lab" }
+  { "name": "domain-name-servers", "data": "192.168.50.10, 192.168.50.11" },
+  { "name": "domain-name",         "data": "groupe50.lab" },
+  { "name": "domain-search",       "data": "groupe50.lab" }
 ],
 "reservations": [
-  { "hw-address": "00:0c:29:41:f6:a4", "ip-address": "192.168.5.50", "hostname": "client1" }
+  { "hw-address": "00:0c:29:41:f6:a4", "ip-address": "192.168.50.50", "hostname": "client1" }
 ]
 ```
 
@@ -351,12 +347,12 @@ La carte LAN de client1 a été déconnectée puis reconnectée pendant que `tcp
 <p align="center"><img src="captures/14_dhcp_echange_dora.png" alt="14_dhcp_echange_dora" width="850"></p>
 <p align="center"><i>Figure 12 – Configuration validée, Kea redémarré, puis échange DHCP capturé en direct : Request → NACK, puis Discover, Offer, Request, ACK</i></p>
 
-Le client redemande d'abord son ancienne adresse (**Request**). Nous avions vidé la base des baux juste avant, et Kea, déclaré `authoritative`, répond donc **NACK**. Le client repart alors du début avec le cycle complet **Discover → Offer → Request → ACK**. L'Offer et l'ACK contiennent `Your-IP 192.168.5.50`, les options **Domain-Name-Server** (`192.168.5.10, 192.168.5.11`) et **Domain-Name** (`groupe5.lab`).
+Le client redemande d'abord son ancienne adresse (**Request**). Nous avions vidé la base des baux juste avant, et Kea, déclaré `authoritative`, répond donc **NACK**. Le client repart alors du début avec le cycle complet **Discover → Offer → Request → ACK**. L'Offer et l'ACK contiennent `Your-IP 192.168.50.50`, les options **Domain-Name-Server** (`192.168.50.10, 192.168.50.11`) et **Domain-Name** (`groupe50.lab`).
 
 <p align="center"><img src="captures/15_dhcp_bail.png" alt="15_dhcp_bail" width="850"></p>
-<p align="center"><i>Figure 13 – Bail de client1 enregistré par Kea (192.168.5.50, nom client1)</i></p>
+<p align="center"><i>Figure 13 – Bail de client1 enregistré par Kea (192.168.50.50, nom client1)</i></p>
 
-Sur client1 (figure 9), `resolvectl` montre les serveurs `192.168.5.10 192.168.5.11` et le domaine `groupe5.lab` reçus de Kea, et `ping srv-web` fonctionne avec le **nom court** : le domaine de recherche le complète en `srv-web.groupe5.lab`. Il a fallu pour cela corriger `/etc/resolv.conf` sur mussanf (voir [section 9](#9-difficultés-rencontrées)).
+Sur client1 (figure 9), `resolvectl` montre les serveurs `192.168.50.10 192.168.50.11` et le domaine `groupe50.lab` reçus de Kea, et `ping srv-web` fonctionne avec le **nom court** : le domaine de recherche le complète en `srv-web.groupe50.lab`. Il a fallu pour cela corriger `/etc/resolv.conf` sur mussanf (voir [section 10](#10-difficultés-rencontrées)).
 
 ---
 
@@ -367,11 +363,11 @@ Sur client1 (figure 9), `resolvectl` montre les serveurs `192.168.5.10 192.168.5
 Sur ns1, chaque zone autorise désormais le transfert vers ns2 et le prévient (NOTIFY) à chaque modification :
 
 ```c
-zone "groupe5.lab" {
+zone "groupe50.lab" {
     type primary;
-    file "/etc/bind/zones/db.groupe5.lab";
-    allow-transfer { 192.168.5.11; };       // seul ns2 peut copier la zone
-    also-notify { 192.168.5.11; };          // ns2 est prévenu de chaque changement
+    file "/etc/bind/zones/db.groupe50.lab";
+    allow-transfer { 192.168.50.11; };       // seul ns2 peut copier la zone
+    also-notify { 192.168.50.11; };          // ns2 est prévenu de chaque changement
     notify yes;
 };
 ```
@@ -381,10 +377,10 @@ zone "groupe5.lab" {
 ns2 reçoit le même `named.conf.options` que ns1 (seule l'adresse de `listen-on` change), ce qui en fait aussi un résolveur pour le LAN. Ses zones sont de type **secondary** :
 
 ```c
-zone "groupe5.lab" {
+zone "groupe50.lab" {
     type secondary;                     // = slave
-    primaries { 192.168.5.10; };        // = masters : où chercher la zone
-    file "/var/cache/bind/db.groupe5.lab";
+    primaries { 192.168.50.10; };        // = masters : où chercher la zone
+    file "/var/cache/bind/db.groupe50.lab";
     masterfile-format text;             // copie lisible avec cat
 };
 ```
@@ -396,12 +392,12 @@ Les copies sont écrites dans `/var/cache/bind`, car AppArmor interdit à `named
 
 ### 7.3 Propagation d'une modification
 
-Sur ns1, on ajoute l'enregistrement `test IN A 192.168.5.99` et on **incrémente le serial** (2026121503 → 2026121504), puis on recharge la zone :
+Sur ns1, on ajoute la ligne `test;192.168.50.99;;` à la matrice `machines.csv`, puis on lance `deploy.sh` : il régénère la zone, **incrémente le serial** (2026121604 → 2026121605), la valide et la recharge. Relancé une seconde fois, il ne change plus rien :
 
 <p align="center"><img src="captures/10_ns1_modification_serial.png" alt="10_ns1_modification_serial" width="850"></p>
-<p align="center"><i>Figure 15 – Sur ns1 : ajout de <code>test</code>, serial porté à 2026121504, rechargement ; le journal montre le NOTIFY et le transfert signé vers ns2</i></p>
+<p align="center"><i>Figure 15 – Sur ns1 : ligne <code>test</code> ajoutée à la matrice, serial porté à 2026121605 ; le journal montre le transfert signé par la clé vers ns2 ; un second <code>deploy.sh</code> ne change rien</i></p>
 <p align="center"><img src="captures/11_ns2_propagation_axfr_tsig.png" alt="11_ns2_propagation_axfr_tsig" width="850"></p>
-<p align="center"><i>Figure 16 – Sur ns2 : transfert réussi, serial 2026121504 et <code>test</code> connus ; AXFR sans clé refusé, AXFR avec la clé accepté ; version masquée</i></p>
+<p align="center"><i>Figure 16 – Sur ns2 : transfert réussi, serial 2026121605 et <code>test</code> connus ; AXFR sans clé refusé, AXFR avec la clé accepté ; version masquée</i></p>
 
 ns1 envoie un NOTIFY. ns2 compare les numéros de série, voit que le sien est plus ancien et redemande la zone. Sans incrémentation du serial, ns2 ne récupérerait pas la modification.
 
@@ -412,11 +408,11 @@ Les tentatives d'AXFR depuis client1 échouent sur ns1 et sur ns2 (figure 4), et
 ### 7.5 Panne de ns1
 
 <p align="center"><img src="captures/19_client1_panne_ns1.png" alt="19_client1_panne_ns1" width="850"></p>
-<p align="center"><i>Figure 17 – ns1 arrêté : client1 bascule sur ns2 (<code>Current DNS Server: 192.168.5.11</code>) et la résolution continue</i></p>
+<p align="center"><i>Figure 17 – ns1 arrêté : client1 bascule sur ns2 (<code>Current DNS Server: 192.168.50.11</code>) et la résolution continue</i></p>
 
 Avec `named` arrêté sur ns1, client1 résout toujours les noms : son résolveur bascule automatiquement sur le deuxième serveur distribué par Kea. La réponse de ns2 porte le flag **`aa`** : le secondaire fait autorité au même titre que le primaire. Grâce au champ **Expire** du SOA (604800 s), ns2 continuerait à répondre pendant 7 jours sans ns1.
 
-L'enregistrement `test` a ensuite été retiré (serial 2026121505).
+La ligne `test` a ensuite été retirée de la matrice et `deploy.sh` relancé (serial 2026121606).
 
 ---
 
@@ -440,14 +436,14 @@ Sur **ns1**, le droit de transfert est accordé à la clé et non plus à une ad
 ```c
 // ns1 : named.conf.local
 include "/etc/bind/ns1-ns2.key";
-zone "groupe5.lab" {
+zone "groupe50.lab" {
     ...
     allow-transfer { key "ns1-ns2"; };      // seule la clé donne le droit de transférer
 };
 
 // ns2 : named.conf.local
 include "/etc/bind/ns1-ns2.key";
-server 192.168.5.10 {
+server 192.168.50.10 {
     keys { "ns1-ns2"; };                    // toute requête de ns2 vers ns1 est signée
 };
 ```
@@ -466,7 +462,7 @@ Sur ns1, un bloc `logging` envoie les événements de sécurité et de transfert
 
 ### 8.3 Tests
 
-- Lors de la propagation (figure 15), le journal de ns1 montre le transfert demandé par `192.168.5.11/key ns1-ns2` : `AXFR-style IXFR started: TSIG ns1-ns2`.
+- Lors de la propagation (figure 15), le journal de ns1 montre le transfert demandé par `192.168.50.11/key ns1-ns2` : `AXFR-style IXFR started: TSIG ns1-ns2`.
 - Depuis ns2 (figure 16), un `dig AXFR` **sans** clé échoue (`Transfer failed`), alors que le même transfert **avec** `-k /etc/bind/ns1-ns2.key` renvoie toute la zone.
 
 <p align="center"><img src="captures/22_client1_version_masquee.png" alt="22_client1_version_masquee" width="850"></p>
@@ -479,10 +475,10 @@ Un attaquant ne peut plus identifier la version exacte de BIND pour chercher les
 Sur ns1 et ns2, `ufw` n'autorise que le LAN sur le port 53, en **UDP** (requêtes) et en **TCP** (transferts de zone et grandes réponses). La règle SSH est ajoutée **avant** l'activation pour ne pas se couper l'accès. Nous avons aussi autorisé SSH depuis le réseau NAT 192.168.244.0/24, par lequel nous administrons les VM.
 
 ```bash
-sudo ufw allow from 192.168.5.0/24 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.0/24 to any port 22 proto tcp
 sudo ufw allow from 192.168.244.0/24 to any port 22 proto tcp
-sudo ufw allow from 192.168.5.0/24 to any port 53 proto udp
-sudo ufw allow from 192.168.5.0/24 to any port 53 proto tcp
+sudo ufw allow from 192.168.50.0/24 to any port 53 proto udp
+sudo ufw allow from 192.168.50.0/24 to any port 53 proto tcp
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw logging on
@@ -514,31 +510,57 @@ sudo grep 'UFW BLOCK' /var/log/ufw.log
 Les journaux permettent de retracer toute l'activité du TP :
 
 - **`requetes.log`** : chaque requête avec l'adresse du client, le nom demandé et le type (A, PTR…) ;
-- **`securite.log`** : 10 refus au total, dont les requêtes de client1 refusées par l'ACL, les AXFR refusés depuis client1 et depuis ns2 sans clé, et les transferts autorisés `TSIG ns1-ns2` ;
-- **`ufw.log`** : le paquet `SRC=192.168.5.50 DST=192.168.5.10 PROTO=UDP DPT=53` bloqué par le pare-feu.
+- **`securite.log`** : 19 refus au total, dont les requêtes de client1 refusées par l'ACL, les AXFR refusés depuis client1 et depuis ns2 sans clé, et les transferts autorisés `TSIG ns1-ns2` ;
+- **`ufw.log`** : le paquet `SRC=192.168.50.50 DST=192.168.50.10 PROTO=UDP DPT=53` bloqué par le pare-feu.
 
 ---
 
-## 9. Difficultés rencontrées
+## 9. Automatisation : matrice des machines et tests
+
+Pour la démonstration, la configuration DNS et DHCP n'est plus écrite à la main : elle est produite à partir d'une **matrice des machines**. Les fichiers sont dans le dossier [`projet/`](projet/README.md).
+
+| Fichier | Rôle |
+|---|---|
+| [`machines.csv`](projet/machines.csv) | Une ligne par machine : `nom;IP;MAC;alias`. La MAC (facultative) crée une réservation Kea, les alias créent des CNAME. |
+| [`groupe.conf`](projet/groupe.conf) | Paramètres du groupe : domaine, réseau, adresses de ns1, ns2 et dhcp, plage DHCP, nom de la clé TSIG. |
+| [`deploy.sh`](projet/deploy.sh) | Génère les deux zones, `named.conf.local` de ns1 et ns2 et `kea-dhcp4.conf`, les vérifie (`named-checkzone`, `named-checkconf`, `kea-dhcp4 -t`) puis les installe et recharge les services. |
+| [`tests.sh`](projet/tests.sh) | Vérifie tout le TP (40 tests) en lisant la matrice : une machine ajoutée est testée automatiquement. |
+
+Le script est **relançable** : il compare chaque fichier généré au fichier installé et n'installe ni ne recharge rien si rien n'a changé. Le serial n'augmente que si le contenu de la zone change. Une ligne fausse (adresse hors du réseau, nom ou adresse en double, MAC mal écrite) est refusée **avant** toute installation.
+
+```bash
+cd ~/projet
+echo "imprimante;192.168.50.30;;print" >> machines.csv
+./deploy.sh        # serial +1, ns1 rechargé, NOTIFY et transfert signé vers ns2
+./tests.sh         # Bilan : 44 OK, 0 ÉCHEC
+./deploy.sh        # « déjà à jour » : rien ne change
+```
+
+Aucun secret n'est versionné : ns1 se connecte à ns2 et à dhcp par clé SSH, la clé TSIG reste dans `/etc/bind/ns1-ns2.key` et le fichier `.gitignore` du dossier refuse les fichiers `*.key`.
+
+---
+
+## 10. Difficultés rencontrées
 
 | Problème | Cause | Solution |
 |---|---|---|
 | Journal de `named` rempli de `network unreachable` vers des adresses IPv6 | Les VM n'ont pas de route IPv6, mais BIND essayait d'interroger les serveurs racine en IPv6 | `OPTIONS="-u bind -4"` dans `/etc/default/named` |
 | La carte LAN de srv-web apparaissait `NO-CARRIER` après le clonage | Carte virtuelle non connectée au démarrage de la VM | Déconnexion puis reconnexion de la carte dans VMware |
-| `ping srv-web` (nom court) échouait sur client1, alors que `srv-web.groupe5.lab` fonctionnait | Sur `mussanf`, `/etc/resolv.conf` était un **fichier figé** (`search localdomain`) au lieu du lien vers le résolveur de systemd : le domaine `groupe5.lab` reçu de Kea n'y était jamais recopié | `sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf` ; le nom court fonctionne ensuite (figure 9) |
+| `ping srv-web` (nom court) échouait sur client1, alors que `srv-web.groupe50.lab` fonctionnait | Sur `mussanf`, `/etc/resolv.conf` était un **fichier figé** (`search localdomain`) au lieu du lien vers le résolveur de systemd : le domaine `groupe50.lab` reçu de Kea n'y était jamais recopié | `sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf` ; le nom court fonctionne ensuite (figure 9) |
 | Le refus de l'ACL n'apparaissait pas dans `journalctl` | Depuis l'ajout du bloc `logging`, la catégorie `security` est écrite dans `securite.log` | Lire `/var/log/named/securite.log` |
 
 ---
 
-## 10. Conclusion
+## 11. Conclusion
 
-Ce TP a permis de mettre en place un service DNS complet pour le domaine `groupe5.lab` :
+Ce TP a permis de mettre en place un service DNS complet pour le domaine `groupe50.lab` :
 
-- un **cache récursif** sur ns1, avec redirecteurs et ACL limitée au LAN : la deuxième requête pour un même nom passe de 483 ms à 2 ms ;
+- un **cache récursif** sur ns1, avec redirecteurs et ACL limitée au LAN : la deuxième requête pour un même nom passe de 425 ms à 2 ms ;
 - une **zone directe** (SOA, NS, A, CNAME, MX, TXT) et une **zone inverse** (PTR), validées par `named-checkzone`, qui permettent de se connecter par nom en SSH et en noVNC ;
 - l'**intégration avec Kea**, qui distribue automatiquement les deux serveurs DNS et le nom de domaine aux clients ;
 - un **serveur secondaire** ns2, synchronisé par NOTIFY et transferts de zone, qui assure seul la résolution quand ns1 tombe en panne ;
-- la **sécurisation** du service : transferts protégés par TSIG, version masquée, port 53 filtré par le pare-feu et journaux dédiés à l'analyse.
+- la **sécurisation** du service : transferts protégés par TSIG, version masquée, port 53 filtré par le pare-feu et journaux dédiés à l'analyse ;
+- l'**automatisation** : une matrice des machines, un script de déploiement relançable et 40 tests, sans aucun mot de passe dans le dépôt.
 
 Nous retenons que la fiabilité du DNS repose sur la redondance (primaire et secondaire) et sur une discipline simple : incrémenter le serial à chaque modification et valider chaque fichier avant de recharger. Sa sécurité repose sur plusieurs couches complémentaires : ACL, TSIG et pare-feu.
 

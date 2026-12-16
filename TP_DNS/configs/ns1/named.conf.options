@@ -1,13 +1,13 @@
 // ACL : les seules machines autorisées à interroger ns1
 acl "lan" {
     localhost;
-    192.168.5.0/24;
+    192.168.50.0/24;
 };
 
 options {
     directory "/var/cache/bind";            // cache et fichiers de travail
 
-    listen-on { 127.0.0.1; 192.168.5.10; }; // adresses où named écoute
+    listen-on { 127.0.0.1; 192.168.50.10; }; // adresses où named écoute
     listen-on-v6 { none; };
 
     allow-query { lan; };                   // qui peut poser une question

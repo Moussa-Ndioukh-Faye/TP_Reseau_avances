@@ -1,7 +1,7 @@
 ; Fichier généré par deploy.sh à partir de machines.csv — ne pas modifier à la main
 $TTL 86400
 @   IN  SOA ns1.groupe50.lab. admin.groupe50.lab. (
-        2026121604  ; Serial (AAAAMMJJnn) : +1 à chaque modification
+        2026121606  ; Serial (AAAAMMJJnn) : +1 à chaque modification
         3600        ; Refresh : ns2 vérifie toutes les heures
         900         ; Retry
         604800      ; Expire : ns2 répond encore 7 jours sans ns1
